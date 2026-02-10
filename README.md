@@ -25,36 +25,29 @@ Discord Webhook (Notifications)
 
 ## Quick Start
 
-### Prerequisites
+**⚡ 5분 안에 시작하기:** [QUICKSTART.md](QUICKSTART.md)
 
-- Docker Desktop
-- Discord Webhook URL
-- X(Twitter) account
-- Claude API key (프로덕션 모드용)
+**📖 상세 설정 가이드:** [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)
 
-### Installation
+### TL;DR
 
-1. **Clone and setup**
-   ```bash
-   cd /Users/kmjnnhyk/DEV/twitter-ai-monitor
-   cp .env.example .env
-   # Edit .env with your credentials
-   ```
+```bash
+# 1. 환경 설정
+cp .env.example .env
+# Edit .env with your credentials
 
-2. **Start services**
-   ```bash
-   docker-compose up -d
-   ```
+# 2. Docker 실행
+docker-compose up -d
 
-3. **Access n8n**
-   ```
-   http://localhost:5678
-   ```
+# 3. n8n 접속
+open http://localhost:5678
 
-4. **Import workflow**
-   - Login to n8n
-   - Import `n8n-data/workflows/twitter-monitor.json`
-   - Activate the workflow
+# 4. 워크플로우 임포트 및 활성화
+# Import n8n-data/workflows/twitter-monitor.json
+
+# 5. 테스트 실행
+./test-scraper.sh
+```
 
 ## Testing
 
