@@ -8,7 +8,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # Docker volumes
-n8n-data/
+n8n-data/*
+!n8n-data/workflows/
 logs/
 
 # Playwright cookies (contains session data)

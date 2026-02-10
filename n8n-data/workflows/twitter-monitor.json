@@ -1,0 +1,267 @@
+{
+  "name": "Twitter AI Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Daily Trigger (00:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://playwright-service:3000/scrape",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "accounts",
+              "value": "={{ $env.TWITTER_ACCOUNTS.split(',') }}"
+            },
+            {
+              "name": "hours",
+              "value": "={{ parseInt($env.SCRAPE_HOURS || '24') }}"
+            },
+            {
+              "name": "includeRetweets",
+              "value": "={{ $env.INCLUDE_RETWEETS === 'true' }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "name": "Scrape Twitter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $env.ENABLE_AI_SUMMARY }}",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "name": "AI Summary Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Transform scraped data for Discord (Test Mode)\nconst data = $input.first().json;\n\nif (!data.success) {\n  return {\n    json: {\n      content: `❌ **Scraping Failed**\\n${data.error}`,\n      embeds: []\n    }\n  };\n}\n\nconst tweets = data.tweets || [];\nconst accountStats = {};\n\n// Count tweets per account\ntweets.forEach(tweet => {\n  const username = tweet.username;\n  if (!accountStats[username]) {\n    accountStats[username] = 0;\n  }\n  accountStats[username]++;\n});\n\n// Sort by tweet count\nconst sortedAccounts = Object.entries(accountStats)\n  .sort((a, b) => b[1] - a[1])\n  .slice(0, 10);\n\nconst accountList = sortedAccounts\n  .map(([username, count]) => `- @${username}: ${count}개`)\n  .join('\\n');\n\nreturn {\n  json: {\n    content: `✅ **트윗 수집 완료** (테스트 모드)\\n\\n` +\n      `총 ${data.totalCount}개 트윗 수집 (${data.accountsProcessed}개 계정)\\n\\n` +\n      `**주요 활동:**\\n${accountList}\\n\\n` +\n      `실행 시간: ${new Date().toISOString()}\\n` +\n      `소요 시간: ${data.duration}`,\n    embeds: []\n  }\n};\n"
+      },
+      "name": "Format Test Mode",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare data for Claude API\nconst data = $input.first().json;\n\nif (!data.success) {\n  return { json: { error: data.error } };\n}\n\nconst tweets = data.tweets || [];\n\n// Format tweets for Claude\nconst tweetTexts = tweets.map(tweet => {\n  const rtTag = tweet.isRetweet ? '[RT] ' : '';\n  return `${rtTag}@${tweet.username}: ${tweet.text} (${tweet.likes}💙 ${tweet.retweets}🔄)`;\n}).slice(0, 100); // Limit to 100 most recent tweets\n\nconst prompt = `다음은 AI 인플루언서들의 최근 24시간 트윗입니다. 주요 내용을 카테고리별로 간단히 요약해주세요:\n\n1) 📢 주요 발표/뉴스\n2) 💡 기술 논의\n3) 🚀 제품 업데이트\n4) ✨ 흥미로운 인사이트\n\n각 카테고리당 2-3개 주요 포인트만 한글로 요약해주세요.\n\n트윗 데이터:\n${tweetTexts.join('\\n\\n')}`;\n\nreturn {\n  json: {\n    model: 'claude-3-5-sonnet-20241022',\n    max_tokens: 2000,\n    messages: [\n      {\n        role: 'user',\n        content: prompt\n      }\n    ]\n  }\n};\n"
+      },
+      "name": "Prepare Claude Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "name": "Call Claude API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format production mode message with AI summary\nconst scrapeData = $('Scrape Twitter').first().json;\nconst claudeResponse = $input.first().json;\n\nconst summary = claudeResponse.content[0].text;\n\nreturn {\n  json: {\n    embeds: [\n      {\n        title: '🤖 AI 인플루언서 일일 요약',\n        description: `최근 24시간 동안 ${scrapeData.totalCount}개 트윗 분석`,\n        color: 5814783,\n        fields: [\n          {\n            name: '요약',\n            value: summary\n          }\n        ],\n        timestamp: new Date().toISOString(),\n        footer: {\n          text: `${scrapeData.accountsProcessed}개 계정 모니터링 중`\n        }\n      }\n    ]\n  }\n};\n"
+      },
+      "name": "Format Production Mode",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "name": "Send to Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1560, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Error handler - format error message for Discord\nconst error = $input.first().json.error || 'Unknown error';\nconst timestamp = new Date().toISOString();\n\nreturn {\n  json: {\n    embeds: [\n      {\n        title: '❌ 워크플로우 실패',\n        description: error,\n        color: 15158332,\n        fields: [\n          {\n            name: '시간',\n            value: timestamp\n          }\n        ]\n      }\n    ]\n  }\n};\n"
+      },
+      "name": "Format Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 500]
+    },
+    {
+      "parameters": {},
+      "name": "On Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [1120, 500]
+    }
+  ],
+  "connections": {
+    "Daily Trigger (00:00)": {
+      "main": [
+        [
+          {
+            "node": "Scrape Twitter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Twitter": {
+      "main": [
+        [
+          {
+            "node": "AI Summary Enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Summary Enabled?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Claude Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Test Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Test Mode": {
+      "main": [
+        [
+          {
+            "node": "Send to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Claude Request": {
+      "main": [
+        [
+          {
+            "node": "Call Claude API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Claude API": {
+      "main": [
+        [
+          {
+            "node": "Format Production Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Production Mode": {
+      "main": [
+        [
+          {
+            "node": "Send to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Error": {
+      "main": [
+        [
+          {
+            "node": "Format Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error": {
+      "main": [
+        [
+          {
+            "node": "Send to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-02-10T00:00:00.000Z",
+  "versionId": "1"
+}
