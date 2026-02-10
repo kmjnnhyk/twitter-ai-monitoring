@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  playwright-service:
+    build: ./playwright-service
+    container_name: twitter-scraper
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - TWITTER_USERNAME=${TWITTER_USERNAME}
+      - TWITTER_PASSWORD=${TWITTER_PASSWORD}
+      - HEADLESS=${HEADLESS:-true}
+    volumes:
+      - ./playwright-service/cookies:/app/cookies
+      - ./logs:/app/logs
+    networks:
+      - automation-net
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD}
+      - WEBHOOK_URL=http://localhost:5678/
+      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - ENABLE_AI_SUMMARY=${ENABLE_AI_SUMMARY:-false}
+      - TWITTER_ACCOUNTS=${TWITTER_ACCOUNTS}
+      - SCRAPE_HOURS=${SCRAPE_HOURS:-24}
+      - INCLUDE_RETWEETS=${INCLUDE_RETWEETS:-true}
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+    networks:
+      - automation-net
+    depends_on:
+      - playwright-service
+    restart: unless-stopped
+
+networks:
+  automation-net:
+    driver: bridge
