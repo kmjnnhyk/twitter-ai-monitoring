@@ -1,0 +1,31 @@
+# Environment variables
+.env
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker volumes
+n8n-data/
+logs/
+
+# Playwright cookies (contains session data)
+playwright-service/cookies/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+*.log
