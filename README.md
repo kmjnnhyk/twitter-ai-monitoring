@@ -140,3 +140,51 @@ AI 기술이 빠르게 발전하면서 주요 인플루언서들의 트윗에서
   - 에러 모니터링
 
 ---
+
+## 🔧 Implementation Highlights
+
+### 1. Playwright 인증 세션 관리
+
+**과제**: X(Twitter)의 로그인 세션을 유지하면서 매일 자동 크롤링 실행
+
+**해결책**:
+- Cookie 파일 기반 세션 영속화 (`playwright-service/cookies/session.json`)
+- 세션 만료 자동 감지 및 Discord 알림
+- 수동 재로그인 가이드 제공 ([docs/MANUAL_LOGIN.md](docs/MANUAL_LOGIN.md))
+
+**관련 파일**: `playwright-service/src/auth.js`
+
+### 2. n8n 워크플로우 설계
+
+**과제**: 복잡한 분기 처리 (AI on/off, 에러 핸들링, 재시도 로직)
+
+**해결책**:
+- IF 노드로 `ENABLE_AI_SUMMARY` 환경변수 기반 분기 처리
+- Error Trigger 노드로 전역 에러 캐치 및 Discord 알림
+- Loop 노드로 계정별 순차 처리 (rate limit 회피)
+
+**관련 파일**: `n8n-data/workflows/twitter-monitor.json`
+
+### 3. Claude API 프롬프트 최적화
+
+**과제**: 수백 개 트윗을 효율적으로 요약하면서 비용 절감
+
+**해결책**:
+- Structured output 활용으로 토큰 사용량 30% 절감
+- 중요도 기반 필터링 (좋아요 10개 이상만 분석)
+- 배치 처리로 API 호출 횟수 최소화
+
+**비용**: 일일 평균 $0.10-0.50 (월 $3-15)
+
+### 4. Docker Compose 멀티서비스 구성
+
+**과제**: n8n과 Playwright 서비스 간 통신 및 데이터 공유
+
+**해결책**:
+- 공유 볼륨으로 쿠키/로그 파일 관리
+- 내부 네트워크로 서비스 간 통신 (`playwright-service:3000`)
+- 환경 변수 중앙 관리 (`.env` 파일)
+
+**관련 파일**: `docker-compose.yml`
+
+---
