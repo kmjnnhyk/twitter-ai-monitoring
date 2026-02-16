@@ -188,3 +188,85 @@ AI 기술이 빠르게 발전하면서 주요 인플루언서들의 트윗에서
 **관련 파일**: `docker-compose.yml`
 
 ---
+
+## 🚀 Quick Start
+
+```bash
+# 1. 저장소 클론
+git clone https://github.com/yourusername/twitter-ai-monitor.git
+cd twitter-ai-monitor
+
+# 2. 환경 변수 설정
+cp .env.example .env
+# .env 파일에서 ANTHROPIC_API_KEY, DISCORD_WEBHOOK_URL 설정
+
+# 3. Docker 실행
+docker-compose up -d
+
+# 4. n8n 워크플로우 설정
+# http://localhost:5678 접속
+# n8n-data/workflows/twitter-monitor.json 임포트 및 활성화
+
+# 5. 테스트 실행
+./test-scraper.sh
+```
+
+**상세 설정 가이드**: [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md)
+
+---
+
+## 📊 Project Status
+
+- ✅ 자동 스케줄링 (매일 자정 실행)
+- ✅ 세션 유지 (Cookie 기반)
+- ✅ AI 요약 (Claude 4.5 Sonnet)
+- ✅ 에러 모니터링 (Discord 알림)
+- ✅ Docker 배포
+
+**운영 비용**: 월 $3-15 (Claude API만 사용, n8n/Playwright는 무료)
+
+---
+
+## 📂 Project Structure
+
+```
+twitter-ai-monitor/
+├── docker-compose.yml          # 서비스 오케스트레이션
+├── .env.example               # 환경 변수 템플릿
+├── playwright-service/         # 웹 스크래핑 서비스
+│   ├── Dockerfile
+│   ├── package.json
+│   └── src/
+│       ├── server.js          # Express API 서버
+│       ├── scraper.js         # Playwright 크롤링 로직
+│       └── auth.js            # X 인증 및 세션 관리
+├── n8n-data/                  # n8n 워크플로우 및 데이터
+│   └── workflows/
+│       └── twitter-monitor.json
+├── docs/                      # 문서
+│   ├── SETUP_GUIDE.md         # 상세 설정 가이드
+│   ├── MANUAL_LOGIN.md        # 수동 로그인 가이드
+│   └── plans/                 # 설계 문서
+└── logs/                      # 에러 로그 및 실패 리포트
+```
+
+---
+
+## 📚 Documentation
+
+- [프로젝트 설계 문서](docs/plans/2026-02-10-twitter-ai-monitor-design.md)
+- [상세 설정 가이드](docs/SETUP_GUIDE.md)
+- [수동 로그인 가이드](docs/MANUAL_LOGIN.md)
+- [Anthropic Node.js 설정](docs/ANTHROPIC_NODE_SETUP.md)
+
+---
+
+## 📝 License
+
+MIT License
+
+---
+
+## 👤 Author
+
+Built with [Claude Code](https://claude.ai/code)
