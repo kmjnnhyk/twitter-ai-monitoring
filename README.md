@@ -105,3 +105,38 @@ AI 기술이 빠르게 발전하면서 주요 인플루언서들의 트윗에서
 - 📦 **서비스 격리**: n8n, Playwright 각각 독립 컨테이너로 관리
 
 ---
+
+## 🛠️ Tech Stack
+
+### Backend & Automation
+- **n8n** - 오픈소스 워크플로우 자동화 엔진
+  - GUI 기반 워크플로우 설계
+  - Cron 스케줄링 & 에러 핸들링
+  - Webhook 통합
+
+- **Node.js + Express** - Playwright 서비스 API
+  - RESTful 스크래핑 엔드포인트
+  - Cookie 관리 로직
+
+### Web Scraping
+- **Playwright** - 브라우저 자동화 프레임워크
+  - Chromium 헤드리스 모드
+  - Cookie 기반 세션 유지
+  - Anti-detection 기능
+
+### AI & Analysis
+- **Claude 4.5 Sonnet (Anthropic)** - 대규모 언어 모델
+  - 트윗 데이터 분석
+  - 핵심 인사이트 추출
+  - 구조화된 요약 생성
+
+### Infrastructure
+- **Docker & Docker Compose** - 컨테이너 오케스트레이션
+  - 서비스 격리 및 관리
+  - 환경 재현성 보장
+
+- **Discord Webhook** - 실시간 알림 시스템
+  - 요약 리포트 전송
+  - 에러 모니터링
+
+---
