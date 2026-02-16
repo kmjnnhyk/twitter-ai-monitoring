@@ -148,7 +148,7 @@ AI 기술이 빠르게 발전하면서 주요 인플루언서들의 트윗에서
 **과제**: X(Twitter)의 로그인 세션을 유지하면서 매일 자동 크롤링 실행
 
 **해결책**:
-- Cookie 파일 기반 세션 영속화 (`playwright-service/cookies/session.json`)
+- Cookie 파일 기반 세션 영속화 (`playwright-service/cookies/twitter-cookies.json`)
 - 세션 만료 자동 감지 및 Discord 알림
 - 수동 재로그인 가이드 제공 ([docs/MANUAL_LOGIN.md](docs/MANUAL_LOGIN.md))
 
